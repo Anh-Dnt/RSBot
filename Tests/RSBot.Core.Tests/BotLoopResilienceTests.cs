@@ -58,6 +58,55 @@ public class BotLoopResilienceTests : IDisposable
     }
 
     [Fact]
+    public void Start_WhenTheGameIsNotReady_DoesNotBurnTheCpu()
+    {
+        var botbase = new FakeBotbase();
+        _bot.SetBotbase(botbase);
+        Game.Ready = false;
+
+        var process = Process.GetCurrentProcess();
+        var before = process.TotalProcessorTime;
+
+        _bot.Start();
+        Thread.Sleep(400);
+
+        var consumed = Process.GetCurrentProcess().TotalProcessorTime - before;
+
+        Assert.Equal(0, botbase.TickCount);
+        Assert.True(
+            consumed < TimeSpan.FromMilliseconds(150),
+            $"The not-ready path spun instead of waiting: it burned {consumed.TotalMilliseconds:0} ms of CPU in 400 ms."
+        );
+    }
+
+    [Fact]
+    public void Start_WhenEveryTickThrows_StopsInsteadOfFailingForever()
+    {
+        var botbase = new FakeBotbase { ThrowOnTick = true };
+        _bot.SetBotbase(botbase);
+
+        _bot.Start();
+
+        Assert.True(WaitUntil(() => botbase.TickCount >= 1), "The bot loop never started.");
+        Assert.True(WaitUntil(() => !_bot.Running), "The bot kept failing every tick instead of giving up.");
+        Assert.InRange(botbase.TickCount, 1, 20);
+    }
+
+    [Fact]
+    public void Stop_WhenBotbaseStopThrows_StillClearsRunning()
+    {
+        var botbase = new FakeBotbase { ThrowOnStop = true };
+        _bot.SetBotbase(botbase);
+        _bot.Start();
+
+        Assert.True(WaitUntil(() => botbase.TickCount >= 1), "The bot loop never started.");
+
+        Record.Exception(() => _bot.Stop());
+
+        Assert.False(_bot.Running);
+    }
+
+    [Fact]
     public void Start_WhenBotbaseIsHealthy_KeepsTicking()
     {
         var botbase = new FakeBotbase();

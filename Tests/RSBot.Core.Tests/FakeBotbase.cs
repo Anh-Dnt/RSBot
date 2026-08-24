@@ -49,7 +49,16 @@ internal class FakeBotbase : IBotbase
             throw new InvalidOperationException("botbase start blew up");
     }
 
-    public void Stop() { }
+    /// <summary>
+    ///     When set, <see cref="Stop" /> throws.
+    /// </summary>
+    public bool ThrowOnStop { get; set; }
+
+    public void Stop()
+    {
+        if (ThrowOnStop)
+            throw new InvalidOperationException("botbase stop blew up");
+    }
 
     public void Tick()
     {

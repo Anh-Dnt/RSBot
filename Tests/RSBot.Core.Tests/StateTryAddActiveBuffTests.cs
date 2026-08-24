@@ -17,14 +17,29 @@ public class StateTryAddActiveBuffTests
     }
 
     [Fact]
-    public void TryAddActiveBuff_WithBuffWithoutReferenceRecord_IsRejected()
+    public void TryAddActiveBuff_WithBuffWithoutReferenceRecord_IsStillTracked()
     {
+        // Dropping it would break removal tracking: the 0xB072 handler would fall through to a full
+        // SpawnManager scan and log "not found while trying remove buff with token" for every such buff.
         var state = new State();
         var unknown = new SkillInfo(SkillReferenceFixture.UnknownSkillId, 42);
 
         var added = state.TryAddActiveBuff(unknown);
 
-        Assert.False(added);
+        Assert.True(added);
+        Assert.Same(unknown, Assert.Single(state.ActiveBuffs));
+    }
+
+    [Fact]
+    public void TryRemoveActiveBuff_WithBuffWithoutReferenceRecord_FindsItByToken()
+    {
+        var state = new State();
+        state.TryAddActiveBuff(new SkillInfo(SkillReferenceFixture.UnknownSkillId, 42));
+
+        var removed = state.TryRemoveActiveBuff(42, out var buff);
+
+        Assert.True(removed);
+        Assert.NotNull(buff);
         Assert.Empty(state.ActiveBuffs);
     }
 

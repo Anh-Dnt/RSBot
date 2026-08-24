@@ -8,6 +8,11 @@ namespace RSBot.Core;
 public class Log
 {
     /// <summary>
+    ///     Serializes the writes to the exception log file.
+    /// </summary>
+    private static readonly object _exceptionFileLock = new();
+
+    /// <summary>
     ///     Replaces the format item in a specified string with the string
     ///     representation of a corresponding object in a specified array
     /// </summary>
@@ -113,13 +118,33 @@ public class Log
     {
         Warn(obj.Message);
 
-        var filePath = Path.Combine(Kernel.BasePath, "Data", "Logs", "Exceptions", $"{DateTime.Now:dd-MM-yyyy}.txt");
-        if (!Directory.Exists(filePath))
+        // This is called from catch blocks that are the last line of defense - the packet processor, the event
+        // manager, the kernel loop and the never-awaited bot loop. An exception escaping here would take the
+        // caller down with it, so the crash logger must never throw.
+        try
+        {
+            var filePath = Path.Combine(
+                Kernel.BasePath,
+                "Data",
+                "Logs",
+                "Exceptions",
+                $"{DateTime.Now:dd-MM-yyyy}.txt"
+            );
+
             Directory.CreateDirectory(Path.GetDirectoryName(filePath));
 
-        using (var stream = File.AppendText(filePath))
+            // File.AppendText opens with FileShare.Read, so concurrent writers collide. The lock covers this
+            // process; the catch covers a second bot instance sharing the same directory.
+            lock (_exceptionFileLock)
+            {
+                using var stream = File.AppendText(filePath);
+
+                stream.WriteLine(obj.ToString());
+            }
+        }
+        catch
         {
-            stream.WriteLine(obj.ToString());
+            // Nothing left to do - the message already went to the UI log through Warn above.
         }
     }
 }

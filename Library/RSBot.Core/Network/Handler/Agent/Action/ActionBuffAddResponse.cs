@@ -29,18 +29,13 @@ internal class ActionBuffAddResponse : IPacketHandler
                 playerBuff.Token = token;
             }
 
-            // A buff without a reference record cannot be compared against other buffs later on, so it must
-            // never enter the active buff list.
-            if (!Game.Player.State.TryAddActiveBuff(buff))
-            {
-                Log.Debug($"[Buff] Ignored active buff with unknown skill id {skillId}.");
-
-                return;
-            }
+            // A buff whose skill id does not resolve to a reference record is still tracked, so the remove
+            // handler can find it by token later on - only the name is unavailable.
+            Game.Player.State.TryAddActiveBuff(buff);
 
             EventManager.FireEvent("OnAddBuff", buff);
 
-            Log.Notify($"Buff [{buff.Record.GetRealName()}] added.");
+            Log.Notify($"Buff [{buff.Record?.GetRealName() ?? skillId.ToString()}] added.");
 
             return;
         }

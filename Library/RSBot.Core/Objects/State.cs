@@ -1,5 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
+using System;
+using RSBot.Core.Client.ReferenceObjects;
 using RSBot.Core.Network;
 using RSBot.Core.Objects.Skill;
 
@@ -70,6 +72,12 @@ public class State
     ///     The active buffs.
     /// </value>
     public List<SkillInfo> ActiveBuffs { get; } = new();
+
+    /// <summary>
+    ///     Guards <see cref="ActiveBuffs" />. The packet processor thread adds and removes buffs while the
+    ///     botbase thread reads them, and an unsynchronized read can observe a half-written element.
+    /// </summary>
+    private readonly object _activeBuffsLock = new();
 
     /// <summary>
     ///     Gets the active item perks.
@@ -157,7 +165,11 @@ public class State
     public bool HasActiveBuff(SkillInfo skill, out SkillInfo buff)
     {
         buff = null;
-        if (skill?.Record?.Basic_Group == null)
+
+        // SkillInfo.Record is a dictionary lookup on every access, so it is read once per skill instead of
+        // once per comparison - and reading it twice would be a check-then-use race in the first place.
+        var searched = skill?.Record;
+        if (searched?.Basic_Group == null)
             return false;
 
         // TODO: Some buffs have Action_Overlap = 0. When filtering only by indirect criteria, such as Action_Overlap,
@@ -165,36 +177,80 @@ public class State
         // We need to find an attribute that allows us to accurately determine the inheritance of buffs from another books (Body Deity -> Angel's Body).
         // As a temporary solution, we are filtering only the skills of one group, but in this case,
         // buffs from different books/series are not considered inheritable.
+        lock (_activeBuffsLock)
+        {
+            foreach (var candidate in ActiveBuffs)
+            {
+                var record = candidate?.Record;
 
-        // ActiveBuffs is written by the packet processor thread while the botbase thread reads it, so an
-        // element can momentarily be null. Buffs whose reference record is missing (unknown skill id) or
-        // incomplete must not be dereferenced either - doing so used to kill the bot task silently.
-        buff = ActiveBuffs.Find(p =>
-            p?.Record?.Basic_Group != null
-            && p.Record.Action_Overlap == skill.Record.Action_Overlap
-            && p.Record.Basic_Group.StartsWith(skill.Record.Basic_Group)
-            && p.Record.Basic_Activity == skill.Record.Basic_Activity
-            && p.Record.ReqCast_Weapon1 == skill.Record.ReqCast_Weapon1
-            && p.Record.ReqCast_Weapon2 == skill.Record.ReqCast_Weapon2
-            && p.Record.TargetType_Animal == skill.Record.TargetType_Animal
-            && p.Record.Target_Required == skill.Record.Target_Required
-            && p.Record.ReqLearn_Race == skill.Record.ReqLearn_Race
-        );
+                // Buffs whose reference record is unknown are kept for token tracking, but they cannot be
+                // compared against anything.
+                if (record?.Basic_Group == null)
+                    continue;
 
-        return buff != null;
+                if (
+                    record.Action_Overlap == searched.Action_Overlap
+                    && record.Basic_Group.StartsWith(searched.Basic_Group)
+                    && record.Basic_Activity == searched.Basic_Activity
+                    && record.ReqCast_Weapon1 == searched.ReqCast_Weapon1
+                    && record.ReqCast_Weapon2 == searched.ReqCast_Weapon2
+                    && record.TargetType_Animal == searched.TargetType_Animal
+                    && record.Target_Required == searched.Target_Required
+                    && record.ReqLearn_Race == searched.ReqLearn_Race
+                )
+                {
+                    buff = candidate;
+
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
-    ///     Adds the buff to the active buffs, unless it carries no usable reference record.
+    ///     Checks whether any active buff has a reference record matching the given predicate.
     /// </summary>
+    /// <param name="predicate">The predicate, only called for buffs that have a reference record.</param>
+    /// <returns>A value indicating whether a matching buff is active.</returns>
+    public bool HasActiveBuff(Func<RefSkill, bool> predicate)
+    {
+        if (predicate == null)
+            return false;
+
+        lock (_activeBuffsLock)
+        {
+            foreach (var candidate in ActiveBuffs)
+            {
+                var record = candidate?.Record;
+
+                if (record != null && predicate(record))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    ///     Adds the buff to the active buffs.
+    /// </summary>
+    /// <remarks>
+    ///     Buffs whose skill id does not resolve to a reference record are kept on purpose: dropping them would
+    ///     break removal tracking, because the remove handler looks the buff up by its token.
+    /// </remarks>
     /// <param name="buff">The buff.</param>
     /// <returns>A value indicating whether the buff has been added.</returns>
     public bool TryAddActiveBuff(SkillInfo buff)
     {
-        if (buff?.Record == null)
+        if (buff == null)
             return false;
 
-        ActiveBuffs.Add(buff);
+        lock (_activeBuffsLock)
+        {
+            ActiveBuffs.Add(buff);
+        }
 
         return true;
     }
@@ -205,7 +261,10 @@ public class State
     /// <returns></returns>
     public bool TryGetActiveBuff(uint token, out SkillInfo buff)
     {
-        buff = ActiveBuffs.Find(p => p != null && p.Token == token);
+        lock (_activeBuffsLock)
+        {
+            buff = ActiveBuffs.Find(p => p != null && p.Token == token);
+        }
 
         return buff != null;
     }
@@ -216,16 +275,33 @@ public class State
     /// <returns></returns>
     public bool TryRemoveActiveBuff(uint token, out SkillInfo removedBuff)
     {
-        removedBuff = ActiveBuffs.Find(p => p != null && p.Token == token);
-        if (removedBuff == null)
-            return false;
+        // The lookup and the removal have to be one atomic step, otherwise two threads can remove the same
+        // buff or remove one that has already been replaced.
+        lock (_activeBuffsLock)
+        {
+            removedBuff = ActiveBuffs.Find(p => p != null && p.Token == token);
+            if (removedBuff == null)
+                return false;
 
-        return ActiveBuffs.Remove(removedBuff);
+            return ActiveBuffs.Remove(removedBuff);
+        }
     }
 
     /// <summary>
     ///     Checks two active DoTs.
     /// </summary>
     /// <returns></returns>
-    public bool HasTwoDots() => ActiveBuffs.Count(b => b?.Record?.Basic_Code != null && b.IsDot) >= 2;
+    public bool HasTwoDots()
+    {
+        var dots = 0;
+
+        lock (_activeBuffsLock)
+        {
+            foreach (var candidate in ActiveBuffs)
+                if (candidate?.Record?.Basic_Code != null && candidate.IsDot && ++dots >= 2)
+                    return true;
+        }
+
+        return false;
+    }
 }

@@ -130,31 +130,35 @@ internal class LoopBundle : IBundle
 
         TownscriptRunning = true;
 
-        ScriptManager.Load(filename);
-        ScriptManager.RunScript(false);
-
-        if (Running && Config.UseReverse)
+        try
         {
-            var filter = new TypeIdFilter(3, 3, 3, 3);
-            var item = Game.Player.Inventory.GetItem(filter);
-            if (item != null)
-                /*
-                    2 => go to last recall point
-                    3 => go to last died position
-                    7 => select position on map
+            ScriptManager.Load(filename);
+            ScriptManager.RunScript(false);
 
-                    error codes:
-                        85: Cannot find the place where you selected as recall point.
-                        86: Cannot find the place where you died.
-                 */
-                if (item.UseTo(3))
-                {
-                    TownscriptRunning = false;
-                    return;
-                }
+            if (Running && Config.UseReverse)
+            {
+                var filter = new TypeIdFilter(3, 3, 3, 3);
+                var item = Game.Player.Inventory.GetItem(filter);
+                if (item != null)
+                    /*
+                        2 => go to last recall point
+                        3 => go to last died position
+                        7 => select position on map
+
+                        error codes:
+                            85: Cannot find the place where you selected as recall point.
+                            86: Cannot find the place where you died.
+                     */
+                    if (item.UseTo(3))
+                        return;
+            }
         }
-
-        TownscriptRunning = false;
+        finally
+        {
+            // Invoke() skips buffing while this is set, so a throwing town script must not leave it behind -
+            // the bot would never cast a buff again for the rest of the session.
+            TownscriptRunning = false;
+        }
 
         Invoke();
 
