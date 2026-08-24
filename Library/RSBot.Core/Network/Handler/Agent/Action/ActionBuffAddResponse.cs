@@ -29,7 +29,14 @@ internal class ActionBuffAddResponse : IPacketHandler
                 playerBuff.Token = token;
             }
 
-            Game.Player.State.ActiveBuffs.Add(buff);
+            // A buff without a reference record cannot be compared against other buffs later on, so it must
+            // never enter the active buff list.
+            if (!Game.Player.State.TryAddActiveBuff(buff))
+            {
+                Log.Debug($"[Buff] Ignored active buff with unknown skill id {skillId}.");
+
+                return;
+            }
 
             EventManager.FireEvent("OnAddBuff", buff);
 
@@ -39,7 +46,7 @@ internal class ActionBuffAddResponse : IPacketHandler
         }
 
         if (SpawnManager.TryGetEntity<SpawnedBionic>(targetId, out var entity))
-            entity.State.ActiveBuffs.Add(buff);
+            entity.State.TryAddActiveBuff(buff);
     }
 
     #region Properites

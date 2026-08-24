@@ -14,6 +14,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="RSBot.Core.Tests" />
+    <InternalsVisibleTo Include="RSBot.Training.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\RSBot.FileSystem\RSBot.FileSystem.csproj" />
     <ProjectReference Include="..\RSBot.NavMeshApi\RSBot.NavMeshApi.csproj" />
   </ItemGroup>

@@ -86,10 +86,17 @@ internal class LoopBundle : IBundle
     {
         Running = true;
 
-        Refresh();
-        CheckForTownScript();
-
-        Running = false;
+        try
+        {
+            Refresh();
+            CheckForTownScript();
+        }
+        finally
+        {
+            // Bootstrap.Tick skips the whole botbase while this is set, so it has to be cleared even when the
+            // walkback blows up - otherwise the bot stays alive but permanently idle.
+            Running = false;
+        }
     }
 
     /// <summary>

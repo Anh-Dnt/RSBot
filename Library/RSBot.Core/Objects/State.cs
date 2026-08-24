@@ -146,7 +146,7 @@ public class State
             if (buff.Record.Params.Contains(1701213281))
                 packet.ReadBool(); //IsCreator
 
-            ActiveBuffs.Add(buff);
+            TryAddActiveBuff(buff);
         }
     }
 
@@ -157,7 +157,7 @@ public class State
     public bool HasActiveBuff(SkillInfo skill, out SkillInfo buff)
     {
         buff = null;
-        if (skill == null || skill.Record == null)
+        if (skill?.Record?.Basic_Group == null)
             return false;
 
         // TODO: Some buffs have Action_Overlap = 0. When filtering only by indirect criteria, such as Action_Overlap,
@@ -165,8 +165,13 @@ public class State
         // We need to find an attribute that allows us to accurately determine the inheritance of buffs from another books (Body Deity -> Angel's Body).
         // As a temporary solution, we are filtering only the skills of one group, but in this case,
         // buffs from different books/series are not considered inheritable.
+
+        // ActiveBuffs is written by the packet processor thread while the botbase thread reads it, so an
+        // element can momentarily be null. Buffs whose reference record is missing (unknown skill id) or
+        // incomplete must not be dereferenced either - doing so used to kill the bot task silently.
         buff = ActiveBuffs.Find(p =>
-            p.Record.Action_Overlap == skill.Record.Action_Overlap
+            p?.Record?.Basic_Group != null
+            && p.Record.Action_Overlap == skill.Record.Action_Overlap
             && p.Record.Basic_Group.StartsWith(skill.Record.Basic_Group)
             && p.Record.Basic_Activity == skill.Record.Basic_Activity
             && p.Record.ReqCast_Weapon1 == skill.Record.ReqCast_Weapon1
@@ -180,12 +185,27 @@ public class State
     }
 
     /// <summary>
+    ///     Adds the buff to the active buffs, unless it carries no usable reference record.
+    /// </summary>
+    /// <param name="buff">The buff.</param>
+    /// <returns>A value indicating whether the buff has been added.</returns>
+    public bool TryAddActiveBuff(SkillInfo buff)
+    {
+        if (buff?.Record == null)
+            return false;
+
+        ActiveBuffs.Add(buff);
+
+        return true;
+    }
+
+    /// <summary>
     ///     Gets the active buff by skill identifier.
     /// </summary>
     /// <returns></returns>
     public bool TryGetActiveBuff(uint token, out SkillInfo buff)
     {
-        buff = ActiveBuffs.Find(p => p.Token == token);
+        buff = ActiveBuffs.Find(p => p != null && p.Token == token);
 
         return buff != null;
     }
@@ -196,7 +216,7 @@ public class State
     /// <returns></returns>
     public bool TryRemoveActiveBuff(uint token, out SkillInfo removedBuff)
     {
-        removedBuff = ActiveBuffs.Find(p => p.Token == token);
+        removedBuff = ActiveBuffs.Find(p => p != null && p.Token == token);
         if (removedBuff == null)
             return false;
 
@@ -207,5 +227,5 @@ public class State
     ///     Checks two active DoTs.
     /// </summary>
     /// <returns></returns>
-    public bool HasTwoDots() => ActiveBuffs.Count(b => b.IsDot) >= 2;
+    public bool HasTwoDots() => ActiveBuffs.Count(b => b?.Record?.Basic_Code != null && b.IsDot) >= 2;
 }

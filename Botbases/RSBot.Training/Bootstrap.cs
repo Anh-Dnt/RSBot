@@ -49,22 +49,22 @@ public class Bootstrap : IBotbase
         if (Game.Player.State.LifeState == LifeState.Dead)
             return;
 
-        //Begin the loopback if needed
-        if (Container.Bot.Area.Position.DistanceToPlayer() > 80)
-            Bundles.Loop.Start();
-
-        if (Bundles.Loop.Running)
-            return;
-
-        //Nothing if in scroll state!
-        if (
-            Game.Player.State.ScrollState == ScrollState.NormalScroll
-            || Game.Player.State.ScrollState == ScrollState.ThiefScroll
-        )
-            return;
-
         try
         {
+            //Begin the loopback if needed
+            if (Container.Bot.Area.Position.DistanceToPlayer() > 80)
+                Bundles.Loop.Start();
+
+            if (Bundles.Loop.Running)
+                return;
+
+            //Nothing if in scroll state!
+            if (
+                Game.Player.State.ScrollState == ScrollState.NormalScroll
+                || Game.Player.State.ScrollState == ScrollState.ThiefScroll
+            )
+                return;
+
             Container.Bot.Tick();
         }
         catch (Exception ex)

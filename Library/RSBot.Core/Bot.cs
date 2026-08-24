@@ -1,4 +1,5 @@
-﻿using System.Threading;
+﻿using System;
+using System.Threading;
 using System.Threading.Tasks;
 using RSBot.Core.Components;
 using RSBot.Core.Event;
@@ -57,14 +58,32 @@ public class Bot
                 Running = true;
 
                 EventManager.FireEvent("OnStartBot");
-                Botbase.Start();
+
+                // This task is never awaited, so an escaping exception would fault it unobserved: the loop would
+                // stop for good while Running stayed true, leaving the bot frozen without a single log entry.
+                try
+                {
+                    Botbase.Start();
+                }
+                catch (Exception ex)
+                {
+                    Log.Fatal(ex);
+                }
 
                 while (!TokenSource.IsCancellationRequested)
                 {
                     if (!Game.Ready)
                         continue;
 
-                    Botbase.Tick();
+                    try
+                    {
+                        Botbase.Tick();
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Fatal(ex);
+                    }
+
                     await Task.Delay(100);
                 }
             },
