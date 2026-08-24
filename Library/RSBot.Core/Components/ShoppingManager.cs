@@ -184,13 +184,24 @@ public static class ShoppingManager
 
             Log.Status("Buying items");
 
+            var requestedAmount = totalAmountToBuy;
+
             while (totalAmountToBuy > 0 && !Game.Player.Inventory.Full)
             {
                 var amountStep = totalAmountToBuy;
                 if (totalAmountToBuy >= refItem.MaxStack)
                     amountStep = refItem.MaxStack; //Buy only one stack
 
-                PurchaseItem(tabIndex, actualItem.SlotIndex, (ushort)amountStep);
+                if (!PurchaseItem(tabIndex, actualItem.SlotIndex, (ushort)amountStep))
+                {
+                    Log.Warn(
+                        $"[Shopping manager] Stopped buying {refItem.GetRealName()} - the server rejected the purchase "
+                            + $"(not enough gold or no free slot). Bought {requestedAmount - totalAmountToBuy} of {requestedAmount}."
+                    );
+
+                    break;
+                }
+
                 totalAmountToBuy -= amountStep; //One stack bought, substract from total amount!
                 Thread.Sleep(500);
             }
@@ -258,12 +269,15 @@ public static class ShoppingManager
     /// <param name="tab">The tab.</param>
     /// <param name="slot">The slot.</param>
     /// <param name="amount">The amount.</param>
-    public static void PurchaseItem(int tab, int slot, ushort amount)
+    /// <returns>
+    ///     <c>false</c> only if the server explicitly rejected the purchase; otherwise <c>true</c>.
+    /// </returns>
+    public static bool PurchaseItem(int tab, int slot, ushort amount)
     {
         if (SelectedEntity == null)
         {
             Log.Debug("Cannot buy items, because no shop is selected!");
-            return;
+            return false;
         }
 
         var packet = new Packet(0x7034);
@@ -273,9 +287,51 @@ public static class ShoppingManager
         packet.WriteUShort(amount);
         packet.WriteUInt(SelectedEntity.UniqueId);
 
-        var awaitResult = new AwaitCallback(null, 0xB034);
+        var rejected = false;
+        byte errorCode = 0;
+
+        var awaitResult = new AwaitCallback(
+            response =>
+            {
+                //Read from the response, never from the request packet!
+                var result = response.ReadByte();
+
+                if (result == 0x01)
+                {
+                    var operation = (InventoryOperation)response.ReadByte();
+
+                    //BuyItemHook rewrites a successful purchase into SP_PICK_ITEM.
+                    //SP_BUY_ITEM only survives when the hook did not step in.
+                    if (
+                        operation == InventoryOperation.SP_PICK_ITEM
+                        || operation == InventoryOperation.SP_PICK_ITEM_COS
+                        || operation == InventoryOperation.SP_BUY_ITEM
+                        || operation == InventoryOperation.SP_BUY_ITEM_COS
+                    )
+                        return AwaitCallbackResult.Success;
+
+                    //0xB034 is shared with move/sell/deposit/... - not ours, keep waiting.
+                    return AwaitCallbackResult.ConditionFailed;
+                }
+
+                errorCode = response.Remaining > 0 ? response.ReadByte() : (byte)0;
+                rejected = true;
+
+                return AwaitCallbackResult.Fail;
+            },
+            0xB034
+        );
+
         PacketManager.SendPacket(packet, PacketDestination.Server, awaitResult);
         awaitResult.AwaitResponse();
+
+        if (rejected)
+            Log.Debug($"[Shopping manager] Purchase rejected by the server [code=0x{errorCode:X}]");
+
+        //A timeout is deliberately NOT treated as a failure: BuyItemHook returns null
+        //when the server spreads the purchase over multiple destination slots, so no
+        //callback runs at all even though the purchase went through.
+        return !rejected;
     }
 
     /// <summary>
