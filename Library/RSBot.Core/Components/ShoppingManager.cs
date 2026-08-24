@@ -214,6 +214,11 @@ public static class ShoppingManager
                     $"[Shopping manager] Could not buy {totalAmountToBuy}x {refItem.GetRealName()} - the inventory is full."
                 );
 
+            //The rejected path already reports its own counts, so it is left out here.
+            var boughtAmount = requestedAmount - totalAmountToBuy;
+            if (!purchaseRejected && boughtAmount > 0)
+                Log.Notify($"[Shopping manager] Bought {boughtAmount}x {refItem.GetRealName()}");
+
             //merge stacks
             if (refItem.MaxStack > 1)
             {
