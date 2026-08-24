@@ -185,6 +185,7 @@ public static class ShoppingManager
             Log.Status("Buying items");
 
             var requestedAmount = totalAmountToBuy;
+            var purchaseRejected = false;
 
             while (totalAmountToBuy > 0 && !Game.Player.Inventory.Full)
             {
@@ -194,6 +195,8 @@ public static class ShoppingManager
 
                 if (!PurchaseItem(tabIndex, actualItem.SlotIndex, (ushort)amountStep))
                 {
+                    purchaseRejected = true;
+
                     Log.Warn(
                         $"[Shopping manager] Stopped buying {refItem.GetRealName()} - the server rejected the purchase "
                             + $"(not enough gold or no free slot). Bought {requestedAmount - totalAmountToBuy} of {requestedAmount}."
@@ -205,6 +208,11 @@ public static class ShoppingManager
                 totalAmountToBuy -= amountStep; //One stack bought, substract from total amount!
                 Thread.Sleep(500);
             }
+
+            if (!purchaseRejected && totalAmountToBuy > 0 && Game.Player.Inventory.Full)
+                Log.Warn(
+                    $"[Shopping manager] Could not buy {totalAmountToBuy}x {refItem.GetRealName()} - the inventory is full."
+                );
 
             //merge stacks
             if (refItem.MaxStack > 1)
