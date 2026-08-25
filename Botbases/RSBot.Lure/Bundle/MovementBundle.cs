@@ -15,7 +15,7 @@ internal static class MovementBundle
     {
         if (
             LureConfig.UseSpeedDrug
-            && Game.Player.State.ActiveBuffs.FindIndex(p => p.Record.Params.Contains(1752396901)) < 0
+            && !Game.Player.State.HasActiveBuff(record => record.Params.Contains(1752396901))
         )
         {
             var item = Game.Player.Inventory.GetItem(

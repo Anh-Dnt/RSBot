@@ -139,9 +139,9 @@ public class InventoryItem
             var refSkill = GetRefSkill();
 
             if (refSkill != null)
-                return Game.Player.State.ActiveBuffs.FirstOrDefault(b =>
-                        b.Record.ID == refSkill.ID || b.Record.Action_Overlap == refSkill.Action_Overlap
-                    ) != null;
+                return Game.Player.State.HasActiveBuff(record =>
+                    record.ID == refSkill.ID || record.Action_Overlap == refSkill.Action_Overlap
+                );
 
             var perk = Game.Player.State.ActiveItemPerks.Values.FirstOrDefault(p =>
                 p.ItemId == Record.ID || (Record.Param1 > 0 && p.Item.Param1 == Record.Param1)

@@ -8,6 +8,17 @@ namespace RSBot.Core;
 public class Log
 {
     /// <summary>
+    ///     Serializes the writes to the exception log file.
+    /// </summary>
+    private static readonly object _exceptionFileLock = new();
+
+    /// <summary>
+    ///     Guards <see cref="Fatal" /> against re-entering itself on the same thread.
+    /// </summary>
+    [ThreadStatic]
+    private static bool _reportingFatal;
+
+    /// <summary>
     ///     Replaces the format item in a specified string with the string
     ///     representation of a corresponding object in a specified array
     /// </summary>
@@ -111,15 +122,47 @@ public class Log
     /// <param name="obj">The message</param>
     public static void Fatal(Exception obj)
     {
-        Warn(obj.Message);
+        // Reporting the message fires OnAddLog, and EventManager reports a throwing handler with Log.Fatal -
+        // straight back into this method. Without this guard that recursion is a StackOverflow, which no catch
+        // block can stop.
+        if (_reportingFatal)
+            return;
 
-        var filePath = Path.Combine(Kernel.BasePath, "Data", "Logs", "Exceptions", $"{DateTime.Now:dd-MM-yyyy}.txt");
-        if (!Directory.Exists(filePath))
+        _reportingFatal = true;
+
+        // This is called from catch blocks that are the last line of defense - the packet processor, the event
+        // manager, the kernel loop and the never-awaited bot loop. An exception escaping here would take the
+        // caller down with it, so the crash logger must never throw.
+        try
+        {
+            Warn(obj.Message);
+
+            var filePath = Path.Combine(
+                Kernel.BasePath,
+                "Data",
+                "Logs",
+                "Exceptions",
+                $"{DateTime.Now:dd-MM-yyyy}.txt"
+            );
+
             Directory.CreateDirectory(Path.GetDirectoryName(filePath));
 
-        using (var stream = File.AppendText(filePath))
+            // File.AppendText opens with FileShare.Read, so concurrent writers collide. The lock covers this
+            // process; the catch covers a second bot instance sharing the same directory.
+            lock (_exceptionFileLock)
+            {
+                using var stream = File.AppendText(filePath);
+
+                stream.WriteLine(obj.ToString());
+            }
+        }
+        catch
         {
-            stream.WriteLine(obj.ToString());
+            // Nothing left to do: reporting the failure would land right back here.
+        }
+        finally
+        {
+            _reportingFatal = false;
         }
     }
 }
