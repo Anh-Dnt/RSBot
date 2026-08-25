@@ -16,6 +16,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="RSBot.Core.Tests" />
     <InternalsVisibleTo Include="RSBot.Training.Tests" />
+    <InternalsVisibleTo Include="RSBot.Trade.Tests" />
   </ItemGroup>
 
   <ItemGroup>

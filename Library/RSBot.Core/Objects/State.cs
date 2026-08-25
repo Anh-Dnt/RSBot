@@ -10,11 +10,6 @@ namespace RSBot.Core.Objects;
 public class State
 {
     /// <summary>
-    ///     The reference code prefix that marks a damage-over-time buff, see SkillInfo.IsDot.
-    /// </summary>
-    private const string DotSkillPrefix = "SKILL_EU_WARLOCK_DOTA";
-
-    /// <summary>
     ///     Gets or sets the state of the life.
     /// </summary>
     /// <value>
@@ -71,19 +66,18 @@ public class State
     public float BerzerkSpeed { get; set; }
 
     /// <summary>
-    ///     Gets or sets the active buffs.
+    ///     Copies the active buffs out under the lock.
     /// </summary>
-    /// <value>
-    ///     The active buffs.
-    /// </value>
-    public IReadOnlyList<SkillInfo> ActiveBuffs
+    /// <remarks>
+    ///     This is a method rather than a property because it allocates: the live list cannot be handed out, so
+    ///     every caller gets a copy. Prefer <see cref="HasActiveBuff(Func{RefSkill, bool})" /> for lookups.
+    /// </remarks>
+    /// <returns>A snapshot of the currently active buffs.</returns>
+    public IReadOnlyList<SkillInfo> GetActiveBuffsSnapshot()
     {
-        get
+        lock (_activeBuffsLock)
         {
-            lock (_activeBuffsLock)
-            {
-                return _activeBuffs.ToArray();
-            }
+            return _activeBuffs.ToArray();
         }
     }
 
@@ -319,7 +313,7 @@ public class State
                 // Read the record once: SkillInfo.IsDot would look it up again to reach Basic_Code.
                 var basicCode = candidate?.Record?.Basic_Code;
 
-                if (basicCode != null && basicCode.StartsWith(DotSkillPrefix) && ++dots >= 2)
+                if (basicCode != null && basicCode.StartsWith(SkillInfo.DotPrefix) && ++dots >= 2)
                     return true;
             }
         }

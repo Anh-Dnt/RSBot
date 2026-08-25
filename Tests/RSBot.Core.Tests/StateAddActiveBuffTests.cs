@@ -24,7 +24,7 @@ public class StateAddActiveBuffTests
 
         state.AddActiveBuff(unknown);
 
-        Assert.Same(unknown, Assert.Single(state.ActiveBuffs));
+        Assert.Same(unknown, Assert.Single(state.GetActiveBuffsSnapshot()));
     }
 
     [Fact]
@@ -34,7 +34,7 @@ public class StateAddActiveBuffTests
 
         state.AddActiveBuff(null);
 
-        Assert.Empty(state.ActiveBuffs);
+        Assert.Empty(state.GetActiveBuffsSnapshot());
     }
 
     [Fact]
@@ -45,20 +45,20 @@ public class StateAddActiveBuffTests
 
         state.AddActiveBuff(buff);
 
-        Assert.Same(buff, Assert.Single(state.ActiveBuffs));
+        Assert.Same(buff, Assert.Single(state.GetActiveBuffsSnapshot()));
     }
 
     [Fact]
-    public void ActiveBuffs_IsASnapshot_SoCallersCannotMutateTheLiveList()
+    public void GetActiveBuffsSnapshot_ReturnsACopy_SoCallersCannotMutateTheLiveList()
     {
         var state = new State();
         state.AddActiveBuff(SkillReferenceFixture.RegisterBuff(1, "SKILL_GROUP_A"));
 
-        var first = state.ActiveBuffs;
+        var first = state.GetActiveBuffsSnapshot();
         state.AddActiveBuff(SkillReferenceFixture.RegisterBuff(2, "SKILL_GROUP_B"));
 
         Assert.Single(first);
-        Assert.Equal(2, state.ActiveBuffs.Count);
+        Assert.Equal(2, state.GetActiveBuffsSnapshot().Count);
     }
 
     [Fact]
@@ -71,6 +71,6 @@ public class StateAddActiveBuffTests
 
         Assert.True(removed);
         Assert.NotNull(buff);
-        Assert.Empty(state.ActiveBuffs);
+        Assert.Empty(state.GetActiveBuffsSnapshot());
     }
 }
