@@ -35,4 +35,28 @@ public class LogFatalTests
 
         Assert.Empty(escaped);
     }
+
+    [Fact]
+    public void Fatal_WhenALogHandlerThrows_DoesNotReenterItself()
+    {
+        // Fatal writes the message to the UI log first. EventManager catches a throwing handler and reports it
+        // with Log.Fatal - straight back into this method. Unbounded, that is a StackOverflow, which no catch
+        // block can stop, so the handler below stops throwing at a depth the test can survive.
+        var invocations = 0;
+
+        Event.EventManager.SubscribeEvent(
+            "OnAddLog",
+            new Action<string, LogLevel>(
+                (_, _) =>
+                {
+                    if (++invocations < 100)
+                        throw new InvalidOperationException("log handler blew up");
+                }
+            )
+        );
+
+        Log.Fatal(new InvalidOperationException("boom"));
+
+        Assert.Equal(1, invocations);
+    }
 }

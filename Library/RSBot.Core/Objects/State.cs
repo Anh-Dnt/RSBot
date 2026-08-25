@@ -10,6 +10,11 @@ namespace RSBot.Core.Objects;
 public class State
 {
     /// <summary>
+    ///     The reference code prefix that marks a damage-over-time buff, see SkillInfo.IsDot.
+    /// </summary>
+    private const string DotSkillPrefix = "SKILL_EU_WARLOCK_DOTA";
+
+    /// <summary>
     ///     Gets or sets the state of the life.
     /// </summary>
     /// <value>
@@ -71,11 +76,26 @@ public class State
     /// <value>
     ///     The active buffs.
     /// </value>
-    public List<SkillInfo> ActiveBuffs { get; } = new();
+    public IReadOnlyList<SkillInfo> ActiveBuffs
+    {
+        get
+        {
+            lock (_activeBuffsLock)
+            {
+                return _activeBuffs.ToArray();
+            }
+        }
+    }
 
     /// <summary>
-    ///     Guards <see cref="ActiveBuffs" />. The packet processor thread adds and removes buffs while the
-    ///     botbase thread reads them, and an unsynchronized read can observe a half-written element.
+    ///     The live active buff list. It stays private so no caller can enumerate or mutate it outside
+    ///     <see cref="_activeBuffsLock" />: the packet processor thread adds and removes buffs while the botbase
+    ///     thread reads them, and an unsynchronized read can observe a half-written element.
+    /// </summary>
+    private readonly List<SkillInfo> _activeBuffs = new();
+
+    /// <summary>
+    ///     Guards <see cref="_activeBuffs" />.
     /// </summary>
     private readonly object _activeBuffsLock = new();
 
@@ -154,7 +174,7 @@ public class State
             if (buff.Record.Params.Contains(1701213281))
                 packet.ReadBool(); //IsCreator
 
-            TryAddActiveBuff(buff);
+            AddActiveBuff(buff);
         }
     }
 
@@ -179,7 +199,7 @@ public class State
         // buffs from different books/series are not considered inheritable.
         lock (_activeBuffsLock)
         {
-            foreach (var candidate in ActiveBuffs)
+            foreach (var candidate in _activeBuffs)
             {
                 var record = candidate?.Record;
 
@@ -221,7 +241,7 @@ public class State
 
         lock (_activeBuffsLock)
         {
-            foreach (var candidate in ActiveBuffs)
+            foreach (var candidate in _activeBuffs)
             {
                 var record = candidate?.Record;
 
@@ -241,18 +261,15 @@ public class State
     ///     break removal tracking, because the remove handler looks the buff up by its token.
     /// </remarks>
     /// <param name="buff">The buff.</param>
-    /// <returns>A value indicating whether the buff has been added.</returns>
-    public bool TryAddActiveBuff(SkillInfo buff)
+    public void AddActiveBuff(SkillInfo buff)
     {
         if (buff == null)
-            return false;
+            return;
 
         lock (_activeBuffsLock)
         {
-            ActiveBuffs.Add(buff);
+            _activeBuffs.Add(buff);
         }
-
-        return true;
     }
 
     /// <summary>
@@ -263,7 +280,7 @@ public class State
     {
         lock (_activeBuffsLock)
         {
-            buff = ActiveBuffs.Find(p => p != null && p.Token == token);
+            buff = _activeBuffs.Find(p => p != null && p.Token == token);
         }
 
         return buff != null;
@@ -279,11 +296,11 @@ public class State
         // buff or remove one that has already been replaced.
         lock (_activeBuffsLock)
         {
-            removedBuff = ActiveBuffs.Find(p => p != null && p.Token == token);
+            removedBuff = _activeBuffs.Find(p => p != null && p.Token == token);
             if (removedBuff == null)
                 return false;
 
-            return ActiveBuffs.Remove(removedBuff);
+            return _activeBuffs.Remove(removedBuff);
         }
     }
 
@@ -297,9 +314,14 @@ public class State
 
         lock (_activeBuffsLock)
         {
-            foreach (var candidate in ActiveBuffs)
-                if (candidate?.Record?.Basic_Code != null && candidate.IsDot && ++dots >= 2)
+            foreach (var candidate in _activeBuffs)
+            {
+                // Read the record once: SkillInfo.IsDot would look it up again to reach Basic_Code.
+                var basicCode = candidate?.Record?.Basic_Code;
+
+                if (basicCode != null && basicCode.StartsWith(DotSkillPrefix) && ++dots >= 2)
                     return true;
+            }
         }
 
         return false;

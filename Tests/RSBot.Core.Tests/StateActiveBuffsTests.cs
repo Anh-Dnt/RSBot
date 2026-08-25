@@ -1,4 +1,3 @@
-using RSBot.Core.Client.ReferenceObjects;
 using RSBot.Core.Objects;
 using RSBot.Core.Objects.Skill;
 using Xunit;
@@ -6,9 +5,9 @@ using Xunit;
 namespace RSBot.Core.Tests;
 
 /// <summary>
-///     Regression tests for the silent bot freeze caused by a poisoned <see cref="State.ActiveBuffs" /> list.
-///     See issue #2: a null entry (or an entry without a reference record) made <see cref="State.HasActiveBuff" />
-///     throw, which killed the bot task without any log output.
+///     Regression tests for the silent bot freeze caused by a poisoned active buff list. See issue #2: buffs
+///     whose skill id does not resolve to a reference record are tracked on purpose, so every lookup has to
+///     cope with them instead of dereferencing them blindly.
 /// </summary>
 public class StateActiveBuffsTests
 {
@@ -18,24 +17,11 @@ public class StateActiveBuffsTests
     }
 
     [Fact]
-    public void HasActiveBuff_WhenActiveBuffsContainsNullEntry_ReturnsFalse()
-    {
-        var state = new State();
-        var searched = SkillReferenceFixture.RegisterBuff(1, "SKILL_GROUP_A");
-        state.ActiveBuffs.Add(null);
-
-        var result = state.HasActiveBuff(searched, out var found);
-
-        Assert.False(result);
-        Assert.Null(found);
-    }
-
-    [Fact]
     public void HasActiveBuff_WhenActiveBuffHasNoReferenceRecord_ReturnsFalse()
     {
         var state = new State();
         var searched = SkillReferenceFixture.RegisterBuff(1, "SKILL_GROUP_A");
-        state.ActiveBuffs.Add(new SkillInfo(SkillReferenceFixture.UnknownSkillId, 42));
+        state.AddActiveBuff(new SkillInfo(SkillReferenceFixture.UnknownSkillId, 42));
 
         var result = state.HasActiveBuff(searched, out var found);
 
@@ -50,8 +36,7 @@ public class StateActiveBuffsTests
         var searched = SkillReferenceFixture.RegisterBuff(1, "SKILL_GROUP_A");
 
         // Same overlap so the predicate gets past the first comparison and dereferences Basic_Group.
-        var groupless = SkillReferenceFixture.RegisterBuff(2, null);
-        state.ActiveBuffs.Add(groupless);
+        state.AddActiveBuff(SkillReferenceFixture.RegisterBuff(2, null));
 
         var result = state.HasActiveBuff(searched, out var found);
 
@@ -65,7 +50,7 @@ public class StateActiveBuffsTests
         var state = new State();
         var searched = SkillReferenceFixture.RegisterBuff(1, "SKILL_GROUP_A");
         var active = SkillReferenceFixture.RegisterBuff(2, "SKILL_GROUP_A");
-        state.ActiveBuffs.Add(active);
+        state.AddActiveBuff(active);
 
         var result = state.HasActiveBuff(searched, out var found);
 
@@ -74,13 +59,13 @@ public class StateActiveBuffsTests
     }
 
     [Fact]
-    public void HasActiveBuff_WhenPoisonedEntryPrecedesMatch_StillFindsTheMatch()
+    public void HasActiveBuff_WhenAnUnknownBuffPrecedesTheMatch_StillFindsTheMatch()
     {
         var state = new State();
         var searched = SkillReferenceFixture.RegisterBuff(1, "SKILL_GROUP_A");
         var active = SkillReferenceFixture.RegisterBuff(2, "SKILL_GROUP_A");
-        state.ActiveBuffs.Add(null);
-        state.ActiveBuffs.Add(active);
+        state.AddActiveBuff(new SkillInfo(SkillReferenceFixture.UnknownSkillId, 42));
+        state.AddActiveBuff(active);
 
         var result = state.HasActiveBuff(searched, out var found);
 
@@ -89,34 +74,10 @@ public class StateActiveBuffsTests
     }
 
     [Fact]
-    public void TryGetActiveBuff_WhenActiveBuffsContainsNullEntry_ReturnsFalse()
+    public void HasTwoDots_WhenActiveBuffHasNoReferenceRecord_ReturnsFalse()
     {
         var state = new State();
-        state.ActiveBuffs.Add(null);
-
-        var result = state.TryGetActiveBuff(42, out var found);
-
-        Assert.False(result);
-        Assert.Null(found);
-    }
-
-    [Fact]
-    public void TryRemoveActiveBuff_WhenActiveBuffsContainsNullEntry_ReturnsFalse()
-    {
-        var state = new State();
-        state.ActiveBuffs.Add(null);
-
-        var result = state.TryRemoveActiveBuff(42, out var removed);
-
-        Assert.False(result);
-        Assert.Null(removed);
-    }
-
-    [Fact]
-    public void HasTwoDots_WhenActiveBuffsContainsNullEntry_ReturnsFalse()
-    {
-        var state = new State();
-        state.ActiveBuffs.Add(null);
+        state.AddActiveBuff(new SkillInfo(SkillReferenceFixture.UnknownSkillId, 42));
 
         Assert.False(state.HasTwoDots());
     }
@@ -126,7 +87,7 @@ public class StateActiveBuffsTests
     {
         var state = new State();
         var searched = SkillReferenceFixture.RegisterBuff(1, null);
-        state.ActiveBuffs.Add(SkillReferenceFixture.RegisterBuff(2, "SKILL_GROUP_A"));
+        state.AddActiveBuff(SkillReferenceFixture.RegisterBuff(2, "SKILL_GROUP_A"));
 
         var result = state.HasActiveBuff(searched, out var found);
 

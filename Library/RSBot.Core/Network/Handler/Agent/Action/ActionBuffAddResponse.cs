@@ -31,7 +31,7 @@ internal class ActionBuffAddResponse : IPacketHandler
 
             // A buff whose skill id does not resolve to a reference record is still tracked, so the remove
             // handler can find it by token later on - only the name is unavailable.
-            Game.Player.State.TryAddActiveBuff(buff);
+            Game.Player.State.AddActiveBuff(buff);
 
             EventManager.FireEvent("OnAddBuff", buff);
 
@@ -41,7 +41,7 @@ internal class ActionBuffAddResponse : IPacketHandler
         }
 
         if (SpawnManager.TryGetEntity<SpawnedBionic>(targetId, out var entity))
-            entity.State.TryAddActiveBuff(buff);
+            entity.State.AddActiveBuff(buff);
     }
 
     #region Properites

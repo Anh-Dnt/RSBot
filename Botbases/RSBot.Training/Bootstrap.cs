@@ -49,28 +49,24 @@ public class Bootstrap : IBotbase
         if (Game.Player.State.LifeState == LifeState.Dead)
             return;
 
-        try
-        {
-            //Begin the loopback if needed
-            if (Container.Bot.Area.Position.DistanceToPlayer() > 80)
-                Bundles.Loop.Start();
+        //Begin the loopback if needed
+        if (Container.Bot.Area.Position.DistanceToPlayer() > 80)
+            Bundles.Loop.Start();
 
-            if (Bundles.Loop.Running)
-                return;
+        if (Bundles.Loop.Running)
+            return;
 
-            //Nothing if in scroll state!
-            if (
-                Game.Player.State.ScrollState == ScrollState.NormalScroll
-                || Game.Player.State.ScrollState == ScrollState.ThiefScroll
-            )
-                return;
+        //Nothing if in scroll state!
+        if (
+            Game.Player.State.ScrollState == ScrollState.NormalScroll
+            || Game.Player.State.ScrollState == ScrollState.ThiefScroll
+        )
+            return;
 
-            Container.Bot.Tick();
-        }
-        catch (Exception ex)
-        {
-            Log.Fatal(ex);
-        }
+        // Failures deliberately propagate to Bot's loop: it logs them and gives up after a number of
+        // consecutive failures. Catching them here logged the same stack trace ten times a second forever,
+        // because the loop never saw a tick fail.
+        Container.Bot.Tick();
     }
 
     /// <inheritdoc />

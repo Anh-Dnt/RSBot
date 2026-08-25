@@ -24,7 +24,7 @@ public class StateHasActiveBuffPredicateTests
         var state = new State();
         var buff = SkillReferenceFixture.RegisterBuff(1, "SKILL_GROUP_A");
         buff.Record.Params.Add(SpeedDrugParam);
-        state.TryAddActiveBuff(buff);
+        state.AddActiveBuff(buff);
 
         Assert.True(state.HasActiveBuff(record => record.Params.Contains(SpeedDrugParam)));
     }
@@ -33,7 +33,7 @@ public class StateHasActiveBuffPredicateTests
     public void HasActiveBuff_WhenNoBuffMatchesThePredicate_ReturnsFalse()
     {
         var state = new State();
-        state.TryAddActiveBuff(SkillReferenceFixture.RegisterBuff(1, "SKILL_GROUP_A"));
+        state.AddActiveBuff(SkillReferenceFixture.RegisterBuff(1, "SKILL_GROUP_A"));
 
         Assert.False(state.HasActiveBuff(record => record.Params.Contains(SpeedDrugParam)));
     }
@@ -42,16 +42,7 @@ public class StateHasActiveBuffPredicateTests
     public void HasActiveBuff_WhenABuffHasNoReferenceRecord_SkipsItInsteadOfThrowing()
     {
         var state = new State();
-        state.TryAddActiveBuff(new SkillInfo(SkillReferenceFixture.UnknownSkillId, 42));
-
-        Assert.False(state.HasActiveBuff(record => record.Params.Contains(SpeedDrugParam)));
-    }
-
-    [Fact]
-    public void HasActiveBuff_WhenActiveBuffsContainsNullEntry_SkipsItInsteadOfThrowing()
-    {
-        var state = new State();
-        state.ActiveBuffs.Add(null);
+        state.AddActiveBuff(new SkillInfo(SkillReferenceFixture.UnknownSkillId, 42));
 
         Assert.False(state.HasActiveBuff(record => record.Params.Contains(SpeedDrugParam)));
     }
