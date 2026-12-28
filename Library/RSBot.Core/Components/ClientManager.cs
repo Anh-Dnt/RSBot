@@ -18,7 +18,7 @@ public partial class ClientManager
 {
     private static Process _process;
     private static readonly string GitHubSignatureUrl =
-        "https://raw.githubusercontent.com/myildirimofficial/rsbot/master/client-signatures.cfg";
+        "https://raw.githubusercontent.com/Anh-Dnt/RSBot/master/client-signatures.cfg";
 
     private static readonly HttpClient _httpClient = new HttpClient
     {
