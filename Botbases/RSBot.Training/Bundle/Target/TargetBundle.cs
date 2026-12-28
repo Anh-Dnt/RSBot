@@ -130,7 +130,20 @@ internal class TargetBundle : IBundle
         )
             return null;
 
-        return entities
+        return PickAttacker(entities, Container.Bot.Area);
+    }
+
+    /// <summary>
+    ///     Picks the attacker to counterattack. Attackers outside the training area are skipped, so one of them
+    ///     can neither pull the player out of the area nor hide another attacker that is inside it.
+    /// </summary>
+    /// <param name="attackers">The monsters attacking the player.</param>
+    /// <param name="area">The training area.</param>
+    /// <returns>The attacker, or <c>null</c> if none of them is inside the area.</returns>
+    internal static SpawnedMonster PickAttacker(IEnumerable<SpawnedMonster> attackers, Area area)
+    {
+        return attackers
+            .Where(e => area.IsInSight(e))
             .OrderBy(e => (byte)e.Rarity)
             .OrderBy(e => e.Record.Level)
             .OrderByDescending(e => e.Position.DistanceToPlayer())
