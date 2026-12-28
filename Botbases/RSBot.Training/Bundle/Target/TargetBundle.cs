@@ -193,7 +193,7 @@ internal class TargetBundle : IBundle
 
         return entities
             .OrderBy(m => m.Movement.Source.DistanceTo(Container.Bot.Area.Position))
-            .OrderBy(m => Bundles.Avoidance.PreferMonster(m.Rarity))
+            .OrderByDescending(m => Bundles.Avoidance.PreferMonster(m.Rarity))
             .OrderByDescending(m => m.AttackingPlayer)
             .FirstOrDefault();
     }

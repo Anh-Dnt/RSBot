@@ -46,23 +46,39 @@ internal class AvoidanceBundle : IBundle
     }
 
     /// <summary>
+    ///     Checks whether a configured rarity covers the rarity of a monster. The "Unique" entry is stored as
+    ///     Unique | Unique2, a value no monster ever has, so it needs to be matched against both.
+    /// </summary>
+    /// <param name="configured">The configured rarity.</param>
+    /// <param name="rarity">The rarity of the monster.</param>
+    /// <returns></returns>
+    internal static bool Matches(MonsterRarity configured, MonsterRarity rarity)
+    {
+        if (configured == rarity)
+            return true;
+
+        return configured == (MonsterRarity.Unique | MonsterRarity.Unique2)
+            && rarity is MonsterRarity.Unique or MonsterRarity.Unique2;
+    }
+
+    /// <summary>
     ///     Avoids the monster.
     /// </summary>
     /// <param name="rarity">The rarity.</param>
     /// <returns></returns>
-    public bool AvoidMonster(MonsterRarity rarity) => AvoidanceList.Contains(rarity);
+    public bool AvoidMonster(MonsterRarity rarity) => AvoidanceList.Any(r => Matches(r, rarity));
 
     /// <summary>
     ///     Prefers the monster.
     /// </summary>
     /// <param name="rarity">The rarity.</param>
     /// <returns></returns>
-    public bool PreferMonster(MonsterRarity rarity) => PreferanceList.Contains(rarity);
+    public bool PreferMonster(MonsterRarity rarity) => PreferanceList.Any(r => Matches(r, rarity));
 
     /// <summary>
     ///     Use Berserk on monster.
     /// </summary>
     /// <param name="rarity">The rarity.</param>
     /// <returns></returns>
-    public bool UseBerserkOnMonster(MonsterRarity rarity) => BerserkerList.Contains(rarity);
+    public bool UseBerserkOnMonster(MonsterRarity rarity) => BerserkerList.Any(r => Matches(r, rarity));
 }

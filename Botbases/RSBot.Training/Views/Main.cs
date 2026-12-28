@@ -8,6 +8,7 @@ using RSBot.Core.Components;
 using RSBot.Core.Event;
 using RSBot.Core.Objects;
 using RSBot.Training.Bundle;
+using RSBot.Training.Bundle.Avoidance;
 using RSBot.Training.Views.Dialogs;
 using SDUI.Controls;
 using CheckBox = SDUI.Controls.CheckBox;
@@ -196,7 +197,7 @@ public partial class Main : DoubleBufferedControl
             {
                 var listViewItem = lvAvoidance
                     .Items.Cast<ListViewItem>()
-                    .FirstOrDefault(p => ((MonsterRarity)p.Tag & item) == item);
+                    .FirstOrDefault(p => AvoidanceBundle.Matches((MonsterRarity)p.Tag, item));
                 if (listViewItem == null)
                     continue;
 
