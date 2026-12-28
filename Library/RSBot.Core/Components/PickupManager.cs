@@ -272,6 +272,9 @@ public class PickupManager
     {
         var config = PlayerConfig.GetArray<string>("RSBot.Shopping.Pickup");
 
+        // Drop the filters of the previous character.
+        PickupFilter.Clear();
+
         foreach (var item in config)
         {
             var split = item.Split('|');

@@ -13,7 +13,7 @@ namespace RSBot.Training.Tests;
 ///     around. If a failing town script leaves it set, the bot never casts a buff again for the rest of the
 ///     session - the same sticky flag problem as <see cref="LoopBundle.Running" />.
 /// </summary>
-public class LoopBundleTownscriptTests
+public class LoopBundleTownscriptTests : GlobalStateTest
 {
     [Fact]
     public void Start_WhenTheTownScriptThrows_ClearsTownscriptRunning()

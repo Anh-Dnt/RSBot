@@ -124,16 +124,33 @@ internal class TargetBundle : IBundle
 
         if (
             !SpawnManager.TryGetEntities<SpawnedMonster>(
-                e => e.AttackingPlayer && e.State.LifeState == LifeState.Alive,
+                e =>
+                    e.AttackingPlayer
+                    && e.State.LifeState == LifeState.Alive
+                    && (_blacklist == null || !_blacklist.ContainsKey(e.UniqueId)),
                 out var entities
             )
         )
             return null;
 
-        return entities
+        return PickAttacker(entities, Container.Bot.Area);
+    }
+
+    /// <summary>
+    ///     Picks the weakest attacker to counterattack, the nearest one if several are equally weak. Attackers
+    ///     outside the training area are skipped, so one of them can neither pull the player out of the area nor
+    ///     hide another attacker that is inside it.
+    /// </summary>
+    /// <param name="attackers">The monsters attacking the player.</param>
+    /// <param name="area">The training area.</param>
+    /// <returns>The attacker, or <c>null</c> if none of them is inside the area.</returns>
+    internal static SpawnedMonster PickAttacker(IEnumerable<SpawnedMonster> attackers, Area area)
+    {
+        return attackers
+            .Where(e => area.IsInSight(e))
             .OrderBy(e => (byte)e.Rarity)
-            .OrderBy(e => e.Record.Level)
-            .OrderByDescending(e => e.Position.DistanceToPlayer())
+            .ThenBy(e => e.Record.Level)
+            .ThenBy(e => e.Position.DistanceToPlayer())
             .FirstOrDefault();
     }
 
@@ -180,7 +197,7 @@ internal class TargetBundle : IBundle
 
         return entities
             .OrderBy(m => m.Movement.Source.DistanceTo(Container.Bot.Area.Position))
-            .OrderBy(m => Bundles.Avoidance.PreferMonster(m.Rarity))
+            .OrderByDescending(m => Bundles.Avoidance.PreferMonster(m.Rarity))
             .OrderByDescending(m => m.AttackingPlayer)
             .FirstOrDefault();
     }

@@ -228,6 +228,9 @@ public partial class Main : DoubleBufferedControl
         listShoppingList.BeginUpdate();
         listShoppingList.Items.Clear();
 
+        // Start from an empty list, otherwise the bot keeps buying the items of the previous character.
+        var shoppingList = new Dictionary<RefShopGood, int>();
+
         foreach (ListViewGroup group in listShoppingList.Groups)
         {
             var values = PlayerConfig.GetArray<string>("RSBot.Shopping." + group.Name);
@@ -251,10 +254,12 @@ public partial class Main : DoubleBufferedControl
 
                 listItem.LoadItemImageAsync(good);
 
-                if (!ShoppingManager.ShoppingList.ContainsKey(good))
-                    ShoppingManager.ShoppingList.Add(good, int.Parse(amount));
+                if (!shoppingList.ContainsKey(good))
+                    shoppingList.Add(good, int.Parse(amount));
             }
         }
+
+        ShoppingManager.ShoppingList = shoppingList;
 
         listShoppingList.EndUpdate();
     }
@@ -748,7 +753,7 @@ public partial class Main : DoubleBufferedControl
         ShoppingManager.Enabled = checkEnable.Checked;
         PlayerConfig.Set("RSBot.Shopping.Enabled", checkEnable.Checked);
 
-        PlayerConfig.Set("RSBot.Shopping.StorePetItems", checkSellItemsFromPet.Checked);
+        PlayerConfig.Set("RSBot.Shopping.StorePetItems", checkStoreItemsFromPet.Checked);
         ShoppingManager.StorePetItems = checkStoreItemsFromPet.Checked;
 
         PlayerConfig.Set("RSBot.Shopping.SellPetItems", checkSellItemsFromPet.Checked);

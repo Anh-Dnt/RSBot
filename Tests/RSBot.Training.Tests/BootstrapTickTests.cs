@@ -10,7 +10,7 @@ namespace RSBot.Training.Tests;
 ///     carried on, so Bot's consecutive-failure counter never saw a single failure and a deterministic error
 ///     wrote a full stack trace to disk ten times a second for the rest of the session.
 /// </summary>
-public class BootstrapTickTests
+public class BootstrapTickTests : GlobalStateTest
 {
     [Fact]
     public void Tick_WhenTheWalkbackTriggerThrows_PropagatesToTheBotLoop()
