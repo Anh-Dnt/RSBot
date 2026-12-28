@@ -753,11 +753,9 @@ public static class ShoppingManager
         var configSell = PlayerConfig.GetArray<string>("RSBot.Shopping.Sell");
         var configStore = PlayerConfig.GetArray<string>("RSBot.Shopping.Store");
 
-        foreach (var item in configSell)
-            SellFilter.Add(item);
-
-        foreach (var item in configStore)
-            StoreFilter.Add(item);
+        // Replace the lists, otherwise the filters of the previous character stay active after switching.
+        SellFilter = configSell.Distinct().ToList();
+        StoreFilter = configStore.Distinct().ToList();
     }
 
     public static void SaveFilters()
