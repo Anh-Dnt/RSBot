@@ -4,6 +4,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
+using System.Net;
 using System.Net.Http;
 using System.Reflection;
 using System.Text.Json;
@@ -15,7 +16,7 @@ namespace RSBot.Views;
 public partial class Updater : UIWindowBase
 {
     private readonly string _latestReleaseApi =
-        $"https://api.github.com/repos/myildirimofficial/RSBot/releases/latest";
+        $"https://api.github.com/repos/Anh-Dnt/RSBot/releases/latest";
 
     private string _downloadUrl;
     private string _latestTag;
@@ -83,6 +84,11 @@ public partial class Updater : UIWindowBase
 
                 return true;
             }
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+        {
+            // GitHub answers 404 while the repository has no published release.
+            Log.Debug("No published release found, skipping the update check.");
         }
         catch (Exception ex)
         {

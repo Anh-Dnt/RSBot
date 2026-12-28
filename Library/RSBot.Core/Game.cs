@@ -113,12 +113,25 @@ public class Game
     public static bool Started { get; set; }
 
     /// <summary>
+    ///     The backing field of <see cref="Ready" />.
+    /// </summary>
+    private static volatile bool _ready;
+
+    /// <summary>
     ///     Gets a value indicating whether this <see cref="Game" /> is ready.
     /// </summary>
     /// <value>
     ///     <c>true</c> if ready; otherwise, <c>false</c>.
     /// </value>
-    public static bool Ready { get; internal set; }
+    /// <remarks>
+    ///     Written by the packet processor and read by the bot loop, so the backing field is volatile: a plain
+    ///     static read inside a tight loop may be hoisted and never observe the flip to <c>true</c>.
+    /// </remarks>
+    public static bool Ready
+    {
+        get => _ready;
+        internal set => _ready = value;
+    }
 
     /// <summary>
     ///     The game client type

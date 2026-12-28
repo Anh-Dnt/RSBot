@@ -29,17 +29,19 @@ internal class ActionBuffAddResponse : IPacketHandler
                 playerBuff.Token = token;
             }
 
-            Game.Player.State.ActiveBuffs.Add(buff);
+            // A buff whose skill id does not resolve to a reference record is still tracked, so the remove
+            // handler can find it by token later on - only the name is unavailable.
+            Game.Player.State.AddActiveBuff(buff);
 
             EventManager.FireEvent("OnAddBuff", buff);
 
-            Log.Notify($"Buff [{buff.Record.GetRealName()}] added.");
+            Log.Notify($"Buff [{buff.Record?.GetRealName() ?? skillId.ToString()}] added.");
 
             return;
         }
 
         if (SpawnManager.TryGetEntity<SpawnedBionic>(targetId, out var entity))
-            entity.State.ActiveBuffs.Add(buff);
+            entity.State.AddActiveBuff(buff);
     }
 
     #region Properites

@@ -1,6 +1,4 @@
-﻿using System;
-using RSBot.Core;
-using RSBot.Core.Event;
+﻿using RSBot.Core.Event;
 
 namespace RSBot.Trade.Bundle;
 
@@ -38,15 +36,10 @@ internal static class Bundles
 
     public static void Tick()
     {
-        try
-        {
-            AttackBundle.Tick();
-            TransportBundle.Tick();
-            RouteBundle.Tick();
-        }
-        catch (Exception e)
-        {
-            Log.Error($"[Trade] Error in bot loop: {e.Message}\n{e.StackTrace}");
-        }
+        // Failures deliberately propagate to Bot's loop: it logs them and gives up after a number of
+        // consecutive failures. Reporting them here left the loop believing every tick succeeded.
+        AttackBundle.Tick();
+        TransportBundle.Tick();
+        RouteBundle.Tick();
     }
 }

@@ -8,6 +8,11 @@ namespace RSBot.Core.Objects.Skill;
 public class SkillInfo
 {
     /// <summary>
+    ///     The reference code prefix that marks a damage-over-time buff.
+    /// </summary>
+    public const string DotPrefix = "SKILL_EU_WARLOCK_DOTA";
+
+    /// <summary>
     ///     Skill cool down environment tick
     /// </summary>
     private int _cooldownTick;
@@ -90,7 +95,7 @@ public class SkillInfo
     /// <value>
     ///     <c>true</c> if DoT; otherwise, <c>false</c>.
     /// </value>
-    public bool IsDot => Record.Basic_Code.StartsWith("SKILL_EU_WARLOCK_DOTA");
+    public bool IsDot => Record.Basic_Code.StartsWith(DotPrefix);
 
     /// <summary>
     ///     Gets a value indicating whether this <see cref="SkillInfo" /> is imbue.

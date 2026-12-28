@@ -1,5 +1,4 @@
-﻿using System;
-using System.Windows.Forms;
+﻿using System.Windows.Forms;
 using RSBot.Core;
 using RSBot.Core.Components;
 using RSBot.Core.Objects;
@@ -63,14 +62,10 @@ public class Bootstrap : IBotbase
         )
             return;
 
-        try
-        {
-            Container.Bot.Tick();
-        }
-        catch (Exception ex)
-        {
-            Log.Fatal(ex);
-        }
+        // Failures deliberately propagate to Bot's loop: it logs them and gives up after a number of
+        // consecutive failures. Catching them here logged the same stack trace ten times a second forever,
+        // because the loop never saw a tick fail.
+        Container.Bot.Tick();
     }
 
     /// <inheritdoc />

@@ -63,8 +63,6 @@ internal class PartyBuffingBundle : IBundle
 
             Log.Status($"Buffing party");
 
-            var activeBuffs = member.State.ActiveBuffs;
-
             foreach (var buff in buffingMember.Buffs)
             {
                 var skill = Game.Player.Skills.GetSkillInfoById(buff);
@@ -72,10 +70,16 @@ internal class PartyBuffingBundle : IBundle
                 if (skill == null || skill.HasCooldown)
                     continue;
 
+                // A configured party buff whose skill id does not resolve to a reference record would throw
+                // here on every single tick.
+                var record = skill.Record;
+                if (record == null)
+                    continue;
+
                 // Check if the skill can target this player:
                 // - If skill targets allies (TargetGroup_Ally), we can buff any nearby player
                 // - If skill targets party only (TargetGroup_Party), player must be in our party
-                if (skill.Record.TargetGroup_Party && !skill.Record.TargetGroup_Ally)
+                if (record.TargetGroup_Party && !record.TargetGroup_Ally)
                 {
                     if (!(Game.Party?.Members?.Any(p => p.Name == member.Name) ?? false))
                     {
@@ -86,7 +90,7 @@ internal class PartyBuffingBundle : IBundle
                 var isActive = member.State.HasActiveBuff(skill, out var info);
                 if (isActive && skill.Isbugged && info.Isbugged)
                 {
-                    Log.Notify($"The buff on {member.Name} [{skill.Token}-{skill.Record?.GetRealName()}] expired");
+                    Log.Notify($"The buff on {member.Name} [{skill.Token}-{record.GetRealName()}] expired");
 
                     skill?.Reset();
                     continue;
@@ -95,7 +99,7 @@ internal class PartyBuffingBundle : IBundle
                 if (isActive)
                     continue;
 
-                Log.Status($"Buffing {skill.Record?.GetRealName()} party member {member.Name}");
+                Log.Status($"Buffing {record.GetRealName()} party member {member.Name}");
                 skill.Cast(member.UniqueId, true);
             }
         }

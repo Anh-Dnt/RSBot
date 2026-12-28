@@ -12,6 +12,7 @@
     <RepositoryUrl>https://github.com/SDClowen/RSBot</RepositoryUrl>
     <OutputType>WinExe</OutputType>
     <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <InformationalVersion>2.10.0</InformationalVersion>
     <AssemblyVersion>2.10.0</AssemblyVersion>
     <PlatformTarget>x86</PlatformTarget>
