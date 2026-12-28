@@ -163,7 +163,11 @@ public partial class ClientManager
             var sroProcess = Process.GetProcessById((int)pi.dwProcessId);
 
             if (RequiresXigncodePatch(Game.ClientType) && !await ApplyXigncodePatch(sroProcess, pi))
+            {
+                // The process is still suspended and would block the next start.
+                CleanupProcess(pi);
                 return false;
+            }
 
             _process = sroProcess;
 
