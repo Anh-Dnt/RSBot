@@ -1,0 +1,37 @@
+name: Dev Build
+
+on:
+  push:
+    branches:
+      - "feature/**"
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install .NET Core
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Setup MSBuild.exe
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Handle dependencies
+        run: dotnet restore RSBot.sln
+
+      - name: Build the application
+        run: msbuild /p:Configuration=Release /p:Platform=x86
+
+      - name: Upload the build
+        uses: actions/upload-artifact@v4
+        with:
+          name: RSBot-${{ github.sha }}
+          path: Build/
+          retention-days: 7

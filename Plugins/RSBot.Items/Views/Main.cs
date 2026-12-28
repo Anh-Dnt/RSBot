@@ -672,7 +672,7 @@ public partial class Main : DoubleBufferedControl
             var title = LanguageManager.GetLang("InputDialogTitle");
             var content = LanguageManager.GetLang("InputDialogContent");
             var itemNameTrans = LanguageManager.GetLang("InputDialogItemName", refItem.GetRealName(), refItem.MaxStack);
-            var dialog = new InputDialog(title, itemNameTrans, content, InputDialog.InputType.Numeric);
+            var dialog = new InputDialog(title, itemNameTrans, content, InputDialog.InputType.NumericText);
             if (dialog.ShowDialog(this) == DialogResult.Cancel)
                 return;
 
@@ -725,8 +725,13 @@ public partial class Main : DoubleBufferedControl
 
             var title = LanguageManager.GetLang("InputDialogTitle");
             var content = LanguageManager.GetLang("InputDialogContent");
-            var dialog = new InputDialog(title, item.Text, content, InputDialog.InputType.Numeric);
-            dialog.Numeric.Value = defaultValue;
+            var dialog = new InputDialog(
+                title,
+                item.Text,
+                content,
+                InputDialog.InputType.NumericText,
+                defaultValue
+            );
 
             if (dialog.ShowDialog(this) == DialogResult.Cancel)
                 return;
