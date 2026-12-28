@@ -58,9 +58,9 @@ jobs:
         run: |
           $latestTag = git describe --tags --abbrev=0 --match "v*" 2>$null
           if ($latestTag) {
-            $gitLog = git log "$latestTag..HEAD" --pretty="format:- [%s](https://github.com/myildirimofficial/RSBot/commit/%H) - @%an"
+            $gitLog = git log "$latestTag..HEAD" --pretty="format:- [%s](https://github.com/Anh-Dnt/RSBot/commit/%H) - @%an"
           } else {
-            $gitLog = git log --pretty="format:- [%s](https://github.com/myildirimofficial/RSBot/commit/%H) - @%an"
+            $gitLog = git log --pretty="format:- [%s](https://github.com/Anh-Dnt/RSBot/commit/%H) - @%an"
           }
           Set-Content -Path "commit_log.md" -Value $gitLog -Encoding UTF8
           $currentLog = Get-Content -Path commit_log.md -Raw

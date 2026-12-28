@@ -1,11 +1,11 @@
 # RSBot
 
-[![GitHub Issues](https://img.shields.io/github/issues/myildirimofficial/rsbot?label=Open%20Issues)](https://github.com/sdclowen/rsbot/issues)
-[![downloads](https://img.shields.io/github/downloads/myildirimofficial/RSBot/total?label=Total%20Downloads)](https://github.com/SDClowen/RSBot/releases)
+[![GitHub Issues](https://img.shields.io/github/issues/Anh-Dnt/RSBot?label=Open%20Issues)](https://github.com/Anh-Dnt/RSBot/issues)
+[![downloads](https://img.shields.io/github/downloads/Anh-Dnt/RSBot/total?label=Total%20Downloads)](https://github.com/Anh-Dnt/RSBot/releases)
 [![Discord](https://img.shields.io/discord/454345032846016515?label=Discord%20Server)](https://discord.gg/rmd96aus9A)
-![GitHub Repo stars](https://img.shields.io/github/stars/myildirimofficial/rsbot)
-[![release-latest](https://img.shields.io/github/v/release/SDClowen/RSBot?label=Latest%20Stable)](https://github.com/SDClowen/RSBot/releases/latest)
-[![docs](https://img.shields.io/badge/RSBot-Docs-FF00FF)](https://sdclowen.github.io/RSBot)
+![GitHub Repo stars](https://img.shields.io/github/stars/Anh-Dnt/RSBot)
+[![release-latest](https://img.shields.io/github/v/release/Anh-Dnt/RSBot?label=Latest%20Stable)](https://github.com/Anh-Dnt/RSBot/releases/latest)
+[![docs](https://img.shields.io/badge/RSBot-Docs-FF00FF)](https://anh-dnt.github.io/RSBot)
  
 Free, open-source, and highly extensible Silkroad Online botting framework written in C\#. RSBot provides a lightweight clientless/client-attached environment designed for both regular users and developers who want to build custom automation modules.
 
@@ -23,8 +23,8 @@ Feel free to explore the codebase, create pull requests for improvements, or ope
 
 ### For Users
 
-1.  Download the latest stable executable from the [Releases](https://github.com/myildirimofficial/RSBot/releases/latest) page.
-2.  Check the [Documentation & Guides](https://myildirimofficial.github.io/RSBot) to set up your first bot profile.
+1.  Download the latest stable executable from the [Releases](https://github.com/Anh-Dnt/RSBot/releases/latest) page.
+2.  Check the [Documentation & Guides](https://anh-dnt.github.io/RSBot) to set up your first bot profile.
 
 ### For Developers (Building from Source)
 
@@ -37,7 +37,7 @@ Feel free to explore the codebase, create pull requests for improvements, or ope
 
 1.  Clone the repository along with its submodules:
     ```bash
-    git clone --recursive https://github.com/SDClowen/RSBot.git
+    git clone --recursive https://github.com/Anh-Dnt/RSBot.git
     ```
 2.  Open the solution in Visual Studio and build (`Ctrl+Shift+B`), **OR** build via command line:
     ```powershell
@@ -66,7 +66,7 @@ The list below represents the collective effort of our community. If your client
 RSBot thrives on community contributions. Whether it's updating opcodes for a new game update, fixing a NavMesh routing issue, or writing a new plugin, your help is welcome\!
 
   * Join the [Discord server](https://discord.gg/rmd96aus9A) for development discussions and support.
-  * Check the [Open Issues](https://github.com/myildirimofficial/rsbot/issues) if you want to find something to work on.
+  * Check the [Open Issues](https://github.com/Anh-Dnt/RSBot/issues) if you want to find something to work on.
   * Support the maintainer by buying a coffee:<br>
     [![Coffee](https://img.shields.io/badge/Donate_@_Buy_Me_A_Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/sdclowen)
     ![GitHub Sponsors](https://img.shields.io/github/sponsors/myildirimofficial?style=for-the-badge)

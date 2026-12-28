@@ -7,9 +7,9 @@
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <Description>Acts as RSBot Library- includes all neccessary logic that the bot and 3rd party applications require.</Description>
     <Copyright>Copyright ©  2018 - 2026, RSBot Team</Copyright>
-    <PackageProjectUrl>https://github.com/SDClowen/RSBot</PackageProjectUrl>
+    <PackageProjectUrl>https://github.com/Anh-Dnt/RSBot</PackageProjectUrl>
     <PackageReadmeFile></PackageReadmeFile>
-    <RepositoryUrl>https://github.com/SDClowen/RSBot</RepositoryUrl>
+    <RepositoryUrl>https://github.com/Anh-Dnt/RSBot</RepositoryUrl>
     <PlatformTarget>x86</PlatformTarget>
   </PropertyGroup>
 

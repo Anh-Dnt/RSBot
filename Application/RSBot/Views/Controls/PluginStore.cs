@@ -83,7 +83,7 @@ namespace RSBot.Views.Controls
 
                 try
                 {
-                    var repoUrl = "https://raw.githubusercontent.com/sdclowen/rsbot-plugins/main/repository.json";
+                    var repoUrl = "https://raw.githubusercontent.com/Anh-Dnt/rsbot-plugins/main/repository.json";
 
 
                     _currentRepository = await ExtensionManager.LoadRepositoryFromUrl(repoUrl);
