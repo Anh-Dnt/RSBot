@@ -139,6 +139,27 @@ public class ScriptManager
 
         Running = true;
         Paused = false;
+
+        try
+        {
+            ExecuteCommands(useNearbyWaypoint, ignoreBotRunning);
+        }
+        catch (Exception ex)
+        {
+            LogScriptMessage($"The script was aborted: {ex.Message}", CurrentLineIndex, LogLevel.Warning);
+
+            // Running must not stay set, otherwise no script would ever start again.
+            Stop(true);
+
+            throw;
+        }
+    }
+
+    /// <summary>
+    ///     Executes the loaded commands.
+    /// </summary>
+    private static void ExecuteCommands(bool useNearbyWaypoint, bool ignoreBotRunning)
+    {
         CurrentLineIndex = useNearbyWaypoint ? FindNearestMoveCommandLine() : 0;
 
         if (CurrentLineIndex != 0)
